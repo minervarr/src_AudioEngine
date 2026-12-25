@@ -4,3 +4,6 @@
 [submodule "third_party/flac"]
 	path = third_party/flac
 	url = https://github.com/xiph/flac.git
+[submodule "platform/android"]
+	path = platform/android
+	url = https://github.com/minervarr/src-android-audio-engine.git
