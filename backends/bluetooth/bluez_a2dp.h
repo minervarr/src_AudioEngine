@@ -80,6 +80,9 @@ struct TransportState {
     std::string path;
     std::string state;       // "idle" | "pending" | "active"
     uint8_t codecId = 0;
+    // The transport's negotiated Configuration blob. For a vendor codec (0xFF) its first six
+    // bytes are the vendor id and codec id, which is what tells LDAC from aptX.
+    std::vector<uint8_t> configuration;
 };
 
 // A live connection to the system bus and BlueZ. Cheap to construct; every

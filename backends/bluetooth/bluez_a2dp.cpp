@@ -289,6 +289,7 @@ TransportState Bus::transportFor(const std::string& devicePath) {
             bool isTransport = false;
             std::string state;
             uint8_t codec = 0;
+            std::vector<uint8_t> config;
 
             if (sd_bus_message_enter_container(reply, SD_BUS_TYPE_ARRAY, "{sa{sv}}") > 0) {
                 while (sd_bus_message_enter_container(reply, SD_BUS_TYPE_DICT_ENTRY, "sa{sv}") > 0) {
@@ -306,6 +307,7 @@ TransportState Bus::transportFor(const std::string& devicePath) {
                             if (ifaceName == kIfaceTransport) {
                                 if (propName == "State" && v.kind == PropValue::Kind::Str) state = v.str;
                                 else if (propName == "Codec" && v.kind == PropValue::Kind::Byte) codec = v.byte;
+                                else if (propName == "Configuration" && v.kind == PropValue::Kind::Bytes) config = v.bytes;
                             }
                             sd_bus_message_exit_container(reply);
                         }
@@ -322,6 +324,7 @@ TransportState Bus::transportFor(const std::string& devicePath) {
                 st.path    = path;
                 st.state   = state;
                 st.codecId = codec;
+                st.configuration = config;
             }
         }
         sd_bus_message_exit_container(reply);
