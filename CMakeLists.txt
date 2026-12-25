@@ -6,7 +6,7 @@ project(audio_engine LANGUAGES C CXX)
 # self-contained Gradle/CMake project under platform/android; this file (driven
 # by scripts/linux/build.sh, later scripts/windows/build.ps1) builds the shared
 # core and the IO backends. Tests, smoke-test tools and benchmarks live in the
-# sibling repository test_AudioEngine; the documentation in doc_AudioEngine.
+# sibling repository test-audio-engine; the documentation in doc-audio-engine.
 #
 #   core/       pure C++17 (header-only), zero OS deps      -> ae_core (INTERFACE)
 #   backends/   OS/library-specific IO                      -> ae_usb / ae_alsa / ae_jack
@@ -124,7 +124,7 @@ if(AUDIO_ENGINE_BUILD_DECODERS)
         add_library(ae_nava STATIC ${AE_BACKENDS}/nava/nava_decoder.cpp)
         target_include_directories(ae_nava PUBLIC ${AE_BACKENDS}/nava)
         target_link_libraries(ae_nava PUBLIC ae_core PRIVATE nava)
-        # nava_decoder_test is registered by test_AudioEngine (only when AE_NAVA_DIR is set).
+        # nava_decoder_test is registered by test-audio-engine (only when AE_NAVA_DIR is set).
     elseif(AE_NAVA_DIR)
         message(WARNING "AE_NAVA_DIR='${AE_NAVA_DIR}' has no CMakeLists.txt - skipping ae_nava.")
     endif()
