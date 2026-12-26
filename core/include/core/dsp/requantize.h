@@ -145,7 +145,18 @@ private:
         state_ = state_ * 1664525u + 1013904223u;
         return (double)(state_ >> 8) * (1.0 / 16777216.0) - 0.5;
     }
-    double tpdf() { return uniform() + uniform(); }
+    // TPDF = two uniforms. Two LCG steps are one multiply-add with precomputed constants:
+    //   a(a*s + c) + c = a^2*s + c(a+1)   (mod 2^32),  a^2 = 389569705, c(a+1) = 1196435762
+    // (proved as `jump2` in test-audio-engine/lean/AudioProofs.lean). Both outputs are exact in a
+    // double (24-bit numerators), so their sum does not depend on the order the two are added and the
+    // result is bit-identical to calling uniform() twice.
+    double tpdf() {
+        const uint32_t s1 = state_ * 1664525u + 1013904223u;
+        const uint32_t s2 = state_ * 389569705u + 1196435762u;
+        state_ = s2;
+        return ((double)(s1 >> 8) * (1.0 / 16777216.0) - 0.5) +
+               ((double)(s2 >> 8) * (1.0 / 16777216.0) - 0.5);
+    }
 
     uint32_t state_ = kSeed;
     double   fb_[MAX_CHANNELS] = {};

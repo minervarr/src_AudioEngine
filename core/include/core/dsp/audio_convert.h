@@ -26,8 +26,15 @@ public:
     }
 
     // TPDF: sum of two uniform randoms -> triangular distribution in [-1, +1]
+    // Two LCG steps as one multiply-add (a^2 = 389569705, c(a+1) = 1196435762, proved as `jump2` in
+    // test-audio-engine/lean/AudioProofs.lean). Each uniform is exact in a float, so the sum is exact
+    // and identical to next() + next() whichever order the compiler evaluated the two calls.
     inline float nextTPDF() {
-        return next() + next();
+        const uint32_t s1 = state * 1664525u + 1013904223u;
+        const uint32_t s2 = state * 389569705u + 1196435762u;
+        state = s2;
+        return (static_cast<float>(s1 >> 8) * (1.0f / 16777216.0f) - 0.5f) +
+               (static_cast<float>(s2 >> 8) * (1.0f / 16777216.0f) - 0.5f);
     }
 
 private:
