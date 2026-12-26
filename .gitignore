@@ -6,3 +6,8 @@ build/
 # (Their generated config.h in third_party/*-config/ IS committed.)
 /third_party/mpg123/
 /third_party/lame/
+
+# clangd-ready: compilation database links, cache and workspace config (never versioned)
+compile_commands.json
+.cache/
+.clangd
