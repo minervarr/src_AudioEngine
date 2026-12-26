@@ -22,7 +22,7 @@ function(ae_add_mpg123 TARGET)
     if(NOT EXISTS ${_lib}/libmpg123.c)
         message(FATAL_ERROR
             "mpg123 source not found at ${_lib}.\n"
-            "  Run `python3 initialize_files.py` from the repo root to fetch it.")
+            "  Run `python3 <test_AudioEngine>/scripts/initialize_files.py` to fetch it.")
     endif()
 
     # libmpg123 core (generic build) + the compat shim it links.

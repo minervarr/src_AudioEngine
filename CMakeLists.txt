@@ -2,14 +2,15 @@ cmake_minimum_required(VERSION 3.22)
 project(audio_engine LANGUAGES C CXX)
 
 # ---------------------------------------------------------------------------
-# One desktop build definition for the whole engine. Android has its own
-# self-contained Gradle/CMake project under platform/android; this file (driven
-# by scripts/linux/build.sh, later scripts/windows/build.ps1) builds the shared
-# core and the IO backends. Tests, smoke-test tools and benchmarks live in the
-# sibling repository test_AudioEngine; the documentation in doc_AudioEngine.
+# One build definition for the whole engine: the shared core and the IO backends.
+# It configures standalone. Build scripts, tests, smoke-test tools, benchmarks and
+# the Android example live in the sibling repository test_AudioEngine; the
+# documentation (including the Android glue recipe) in doc_AudioEngine.
 #
-#   core/       pure C++17 (header-only), zero OS deps      -> ae_core (INTERFACE)
-#   backends/   OS/library-specific IO                      -> ae_usb / ae_alsa / ae_jack
+#   include/core/  pure C++17 (header-only), zero OS deps   -> ae_core (INTERFACE)
+#   src/           engine.cpp, recorder.cpp                 -> built by the Android recipe
+#   api/           stable C ABI (audio_engine.h)
+#   backends/      OS/library-specific IO                   -> ae_usb / ae_alsa / ae_jack
 # ---------------------------------------------------------------------------
 
 set(CMAKE_C_STANDARD 11)
@@ -46,7 +47,7 @@ if(ANDROID)
 endif()
 
 set(AE_ROOT              ${CMAKE_CURRENT_SOURCE_DIR})
-set(AE_CORE              ${AE_ROOT}/core)
+set(AE_CORE              ${AE_ROOT})
 set(AE_BACKENDS          ${AE_ROOT}/backends)
 set(AE_THIRD_PARTY       ${AE_ROOT}/third_party)
 set(AE_LIBUSB_CONFIG_DIR ${AE_ROOT}/cmake/libusb_config)
@@ -55,7 +56,7 @@ find_package(Threads REQUIRED)
 include(${AE_ROOT}/cmake/ae_libusb.cmake)
 
 # --- core: header-only interface library --------------------------------------
-# Public contracts live under core/include/core/, consumed as #include "core/...".
+# Public contracts live under include/core/, consumed as #include "core/...".
 add_library(ae_core INTERFACE)
 target_include_directories(ae_core INTERFACE ${AE_CORE}/include)
 target_compile_features(ae_core INTERFACE cxx_std_17)
@@ -72,7 +73,7 @@ target_include_directories(ae_usb PUBLIC
 target_link_libraries(ae_usb PUBLIC ae_core usb1 Threads::Threads)
 # usb_audio.cpp logs through __android_log_print on Android (see its LOG* macros),
 # so the target that compiles it has to bring liblog with it. Without this, every
-# consumer outside platform/android/'s monolithic build hits undefined references
+# consumer outside the Android recipe's monolithic build hits undefined references
 # to __android_log_print and has to guess that `log` is the missing piece --
 # Matrix_Player got it from the monolith, AOAS links this target directly.
 if(ANDROID)
@@ -94,18 +95,18 @@ endif()
 # FLAC / MP3 / DSD decode, the same first-party implementations Android has
 # used since Phase 2.5/2.6 — built here so desktop stops needing a separate
 # single-header decoder in the consuming app. All three implement ae::Decoder
-# (core/include/core/decoder.hpp) and are selected by magic bytes, not by
+# (include/core/decoder.hpp) and are selected by magic bytes, not by
 # extension. Cross-platform C++17 over fd-based IO.
 #
 # Opt-out exists because two of them carry vendored dependencies: libFLAC is a
 # submodule (may be unpopulated in a shallow clone) and libmpg123 is a
-# download (initialize_files.py). A consumer that wants neither can build the
+# download (test_AudioEngine/scripts/initialize_files.py). A consumer that wants neither can build the
 # USB path alone, as before.
 option(AUDIO_ENGINE_BUILD_DECODERS "Build the FLAC/MP3/DSD decoder backends" ON)
 
 if(AUDIO_ENGINE_BUILD_DECODERS)
     # DSD: pure C++17, zero external deps — DFF/DSF parsing plus the DoP/native
-    # packer in core/dsp/dsd/. Nothing to vendor, so it is unconditional.
+    # packer in include/core/dsp/dsd/. Nothing to vendor, so it is unconditional.
     add_library(ae_dsd STATIC
         ${AE_BACKENDS}/dsd/dsd_decoder.cpp
         ${AE_BACKENDS}/dsd/dsf_parser.cpp
@@ -167,7 +168,7 @@ if(AUDIO_ENGINE_BUILD_DECODERS)
         target_link_libraries(ae_mp3 PUBLIC ae_core mpg123)
     else()
         message(WARNING "third_party/mpg123 not fetched — skipping ae_mp3. "
-                        "Run `python3 initialize_files.py`.")
+                        "Run `python3 ../test_AudioEngine/scripts/initialize_files.py`.")
     endif()
 endif()
 
@@ -177,7 +178,7 @@ endif()
 # can link, with its include directory PUBLIC so the app does not restate paths.
 #
 # This did not exist. backends/aaudio/ has been committed since c222e34, but the
-# only CMake that ever compiled it was platform/android/'s own self-contained
+# only CMake that ever compiled it was the Android module's own self-contained
 # Gradle project, which builds ONE library for this engine's own app and exports
 # nothing. A consumer (Matrix_Player/android) therefore linked `ae_aaudio` and
 # got "aaudio_sink.h file not found" -- a target that was never defined.

@@ -23,7 +23,7 @@ function(ae_add_lame TARGET)
     if(NOT EXISTS ${_l}/lame.c)
         message(FATAL_ERROR
             "LAME source not found at ${_l}.\n"
-            "  Run `python3 initialize_files.py` from the repo root to fetch it.")
+            "  Run `python3 <test_AudioEngine>/scripts/initialize_files.py` to fetch it.")
     endif()
 
     set(_srcs

@@ -1,0 +1,45 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}\usepackage[utf8]{inputenc}\usepackage{lmodern}\usepackage[margin=2.2cm]{geometry}\usepackage{enumitem}
+\newcommand{\code}[1]{\texttt{#1}}
+\title{src\_AudioEngine --- ESSENCE}\author{AudioEngine}\date{2026-12-26}
+\begin{document}\maketitle
+
+\section{What the essential code is}
+A cross-platform, bit-perfect audio engine in C++17. One platform-agnostic core, IO backends for every platform, and a stable C ABI. Pipeline: SOURCE (device or decoder) $\to$ BUFFER $\to$ DSP (EQ, convert, dither, requantise) $\to$ SINK (device). The crown jewel is direct USB audio (libusb, UAC1/UAC2) that bypasses every OS sound layer. The whole repository is the essential part; there is no wrapper folder.
+\begin{itemize}[nosep]
+\item \code{include/core/}: header-only core (formats, \code{AudioSource}/\code{AudioSink}/\code{Decoder}/\code{Encoder} contracts, ring and PCM buffers, DSP: convert, dither, EQ, requantise, DSD packing, gapless decoder). Zero OS dependencies. Included as \code{"core/..."}.
+\item \code{src/}: \code{engine.cpp} (\code{ae::Engine}) and \code{recorder.cpp}.
+\item \code{api/}: the C ABI (\code{audio\_engine.h}, \code{audio\_engine.cpp}) that host applications call.
+\item \code{backends/}: engine IO and codecs, each only included by its own folder: \code{usb} (all platforms), \code{alsa}, \code{jack}, \code{bluetooth} (A2DP SBC through BlueZ), \code{aaudio} and \code{mediacodec} (Android), \code{flac}, \code{mp3}, \code{dsd}, \code{nava}.
+\item \code{cmake/}: helpers that build the vendored libusb, libmpg123 and LAME; \code{third\_party/\{libusb,flac\}} (submodules named like their upstream repositories) and the generated \code{config.h} files in \code{third\_party/*-config}.
+\item \code{CMakeLists.txt} (configures standalone), \code{manifest.json}, \code{LICENSE} (AGPL-3.0).
+\end{itemize}
+
+\section{Decision: per-platform backends are source}
+\code{backends/aaudio}, \code{mediacodec}, \code{alsa}, \code{jack}, \code{bluetooth} (and the planned \code{wasapi}) are part of the engine itself: they implement the engine's own \code{AudioSink}/\code{AudioSource} contracts, are built by the root \code{CMakeLists.txt} through \code{if(ANDROID)} / Linux-only blocks, and consumers link the targets (\code{ae\_aaudio}, \code{ae\_alsa}, \code{ae\_jack}, \code{ae\_bluetooth}). They are therefore kept here. What is \emph{not} here is the Gradle/NDK module that packages them for Android, because that is glue.
+
+\section{What is deliberately outside, and why}
+\begin{itemize}[nosep]
+\item Build/run scripts (\code{scripts/linux/build.sh}, \code{scripts/windows/build.ps1}) and \code{initialize\_files.py} (downloads mpg123 and LAME): per platform or Python, moved to \code{test\_AudioEngine/scripts/}.
+\item The Android Gradle module (former submodule \code{platform/android}, repository \code{src\_android\_AudioEngine}): platform glue of a library is documentation. Recipe in \code{doc\_AudioEngine/ANDROID\_RECIPE.tex}, runnable copy in \code{test\_AudioEngine/android\_example/}. The \code{eq\_profiles.bin} asset travels with the example.
+\item Tests, benchmarks, smoke tools (list/capture/play), Lean proofs, manual: \code{test\_AudioEngine} and \code{doc\_AudioEngine}.
+\item The NAVA decoder depends on a sibling project (\code{src\_MusicCreator}); it is built only when \code{AE\_NAVA\_DIR} points to it and is never copied here.
+\end{itemize}
+
+\section{What each platform repository (application) must provide}
+\begin{itemize}[nosep]
+\item Android: the Gradle module and NDK build from the recipe (CMake of the module compiles \code{src/*.cpp}, \code{api/}, the backends and the vendored libraries into one \code{.so}); \code{minSdk 26}; USB permission handling in the application.
+\item Linux: nothing but a CMake \code{add\_subdirectory}; libraries \code{alsa-lib} (required), \code{jack2}, \code{sd-bus} and \code{libsbc} (optional, targets appear only when found). Udev rules for USB DACs belong to the application's packaging.
+\item Windows: parked; \code{wasapi} backend not implemented (see \code{doc\_AudioEngine/backends/wasapi}).
+\end{itemize}
+
+\section{Bundled libraries and why}
+\code{third\_party/libusb} (LGPL-2.1, direct USB), \code{third\_party/flac} (libFLAC, BSD-3, decode and encode; pristine, configured through cache variables only). libmpg123 and LAME have no Git repository: they are downloaded on demand into \code{third\_party/\{mpg123,lame\}} (git-ignored) by \code{test\_AudioEngine/scripts/initialize\_files.py}; if absent, \code{ae\_mp3} is skipped with a warning. Native decoders are used on purpose instead of the platform ones so that behaviour is identical on every device.
+
+\section{How to embed}
+\begin{enumerate}[nosep]
+\item Add the repository as a submodule (folder \code{src\_AudioEngine}) and \code{git submodule update --init}.
+\item \code{add\_subdirectory(src\_AudioEngine)} and link \code{ae\_core} plus the backends needed (\code{ae\_usb}, \code{ae\_flac}, \code{ae\_mp3}, \code{ae\_dsd}, \code{ae\_alsa}, \code{ae\_jack}, \code{ae\_bluetooth}, \code{ae\_aaudio}); test with \code{if(TARGET ...)}. Option \code{AUDIO\_ENGINE\_BUILD\_DECODERS=OFF} gives USB only.
+\item Android additionally follows the recipe. Applications that used the old layout must replace \code{audio\_engine/core/include} by \code{src\_AudioEngine/include}, \code{core/src/*.cpp} by \code{src/*.cpp}, and drop \code{platform/android}.
+\end{enumerate}
+\end{document}

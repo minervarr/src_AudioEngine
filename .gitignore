@@ -2,7 +2,7 @@
 .cxx/
 build/
 
-# Download-vendored MP3 libraries — fetched by initialize_files.py, not committed.
+# Download-vendored MP3 libraries — fetched by test_AudioEngine/scripts/initialize_files.py, not committed.
 # (Their generated config.h in third_party/*-config/ IS committed.)
 /third_party/mpg123/
 /third_party/lame/
