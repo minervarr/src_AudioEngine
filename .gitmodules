@@ -6,4 +6,4 @@
 	url = https://github.com/xiph/flac.git
 [submodule "platform/android"]
 	path = platform/android
-	url = https://github.com/minervarr/src-android-audio-engine.git
+	url = https://github.com/minervarr/src_android_AudioEngine.git

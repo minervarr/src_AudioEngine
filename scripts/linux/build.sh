@@ -6,8 +6,8 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 # The whole desktop build is defined by the root CMakeLists.txt; this script is
 # just a thin launcher (per-OS scripts live under scripts/, all source lives in
-# core/ backends/). Tests and smoke tools: sibling repo test-audio-engine.
+# core/ backends/). Tests and smoke tools: sibling repo test_AudioEngine.
 cmake -S . -B build/linux -G Ninja "$@"
 cmake --build build/linux
 echo
-echo "Engine libraries (ae_*.a) in build/linux/. Tests and smoke tools: see test-audio-engine."
+echo "Engine libraries (ae_*.a) in build/linux/. Tests and smoke tools: see test_AudioEngine."
